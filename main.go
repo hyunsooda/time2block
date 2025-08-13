@@ -19,7 +19,7 @@ const (
 
 var DEFAULT_CONNECTION_TIMEOUT = time.Second * 5
 
-func mustConvertToTargetZone(dateTimeString, zone string) (int64, error) {
+func mustConvertToTargetZone(dateTimeString, zone string) int64 {
 	kst, err := time.LoadLocation(zone)
 	if err != nil {
 		panic(err)
@@ -28,7 +28,7 @@ func mustConvertToTargetZone(dateTimeString, zone string) (int64, error) {
 	if err != nil {
 		panic(err)
 	}
-	return t.Unix(), nil
+	return t.Unix()
 }
 
 func mustInitClient() *client.Client {
@@ -63,19 +63,14 @@ func main() {
 		inputData = os.Args[1]
 		zone      = os.Args[2]
 	)
-	userInputTimestamp, err := mustConvertToTargetZone(inputData, zone)
-	if err != nil {
-		fmt.Printf("Error converting string to timestamp: %v\n", err)
-		return
-	}
-
 	var (
-		c            = mustInitClient()
-		curBlk       = mustGetCurBlk(c)
-		curBlkNum    = curBlk.Number().Int64()
-		blkTime      = curBlk.Time().Int64()
-		timeDiff     = blkTime - userInputTimestamp
-		targetBlkNum = curBlkNum - timeDiff
+		userInputTimestamp = mustConvertToTargetZone(inputData, zone)
+		c                  = mustInitClient()
+		curBlk             = mustGetCurBlk(c)
+		curBlkNum          = curBlk.Number().Int64()
+		blkTime            = curBlk.Time().Int64()
+		timeDiff           = blkTime - userInputTimestamp
+		targetBlkNum       = curBlkNum - timeDiff
 	)
 	for {
 		targetBlk, err := c.BlockByNumber(context.Background(), big.NewInt(targetBlkNum))
